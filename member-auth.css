@@ -53,3 +53,5 @@
   .my-account-org-title h2{font-size:24px}
   .my-account-org-title p{font-size:14px}
 }
+
+.admin-route-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.admin-route-actions .btn{flex:1;min-width:150px;text-align:center;text-decoration:none}
