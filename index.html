@@ -33,11 +33,10 @@
 </header>
 
 <section id="authGate" class="result-card auth-gate">
-  <div class="section-title"><span class="title-icon">🔐</span><div><h2>সদস্য অ্যাকাউন্ট</h2><p>প্রবেশ করতে নিচের একটি অপশন বেছে নিন।</p></div></div>
-  <div class="gate-actions">
-    <a class="btn btn-primary" href="member.html#login">Member Login</a>
-    <a class="btn btn-light" href="member.html#signup">Member Sign Up</a>
-    <button type="button" class="btn btn-primary" id="gateAdminBtn" hidden>Admin Login</button>
+  <div class="section-title"><span class="title-icon">🔐</span><div><h2>প্রবেশ করুন</h2></div></div>
+  <div class="gate-actions" id="publicEntryActions">
+    <a class="btn btn-primary" href="member.html?mode=login">Member Login</a>
+    <a class="btn btn-light" href="member.html?mode=signup">Member Sign Up</a>
   </div>
   <div id="gateLoginBox" class="login-card" hidden>
     <div class="login-heading"><span>🔐</span><div><h3>Admin Login</h3><p class="muted">Admin ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p></div></div>
@@ -59,8 +58,7 @@
   <a href="#notices" data-view="notices"><span>📢</span>নোটিশ</a>
   <a href="#admin" data-view="admin"><span>🔐</span>এডমিন প্যানেল</a>
   <div id="adminMenuSubmenu" class="admin-menu-submenu" aria-label="এডমিন প্যানেলের অতিরিক্ত অপশন">
-    <a href="member.html#admin" data-admin-submenu="memberApproval"><span>📝</span>নতুন সদস্য অনুমোদন</a>
-    <a href="member.html" data-admin-submenu="memberLogin"><span>🧑‍💻</span>মেম্বার লগইন / অ্যাকাউন্ট</a>
+    <a href="member.html?admin=ikhwan-admin-7f3a91c2#admin" data-admin-submenu="memberApproval"><span>📝</span>নতুন সদস্য অনুমোদন</a>
   </div>
 </nav>
 
@@ -234,6 +232,6 @@
 <script src="supabase-config.js"></script>
 <script src="member-auth-config.js?v=4"></script>
 <script src="site-settings.js?v=6"></script>
-<script src="script.js?v=52"></script>
+<script src="script.js?v=51"></script>
 </body>
 </html>

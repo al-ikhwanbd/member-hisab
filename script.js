@@ -9,6 +9,7 @@ const months=['জানুয়ারি','ফেব্রুয়ারি',
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
 const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const q=id=>document.getElementById(id);
+const IS_SECRET_ADMIN_ROUTE=new URLSearchParams(location.search).get('admin')==='ikhwan-admin-7f3a91c2';
 let members=[],payments=[],profits=[],expenses=[],assets=[],notices=[],adminUser=null,years=[];
 // বার্ষিক হিসাবের মূল নিয়ম: প্রতি সদস্যের জন্য বছরে ১২ মাস × ৳৫০০ = ৳৬,০০০।
 // বকেয়া সবসময় বার্ষিক মোট পাওনা থেকে প্রকৃত পরিশোধ বাদ দিয়ে অটোমেটিক গণনা হবে।
@@ -393,9 +394,10 @@ function setPublicLanding(isAuthenticated){
   }
 }
 function showAdminGate(showLogin=false){
-  const box=q('gateLoginBox');
+  const box=q('gateLoginBox'),actions=q('publicEntryActions');
   setPublicLanding(false);
-  if(box)box.hidden=!showLogin;
+  if(actions)actions.hidden=IS_SECRET_ADMIN_ROUTE;
+  if(box)box.hidden=!(IS_SECRET_ADMIN_ROUTE&&showLogin);
 }
 function showAuthenticatedMain(){
   setPublicLanding(true);
@@ -405,9 +407,9 @@ async function checkAdmin(){
   if(!memberSb){showAdminGate(true);q('gateLoginMsg').textContent='Admin authentication configuration পাওয়া যায়নি।';return false}
   const {data:{session}}=await memberSb.auth.getSession();
   adminUser=session?.user||null;
-  if(!adminUser){showAdminGate(false);return false}
+  if(!adminUser){showAdminGate(true);return false}
   const {data,error}=await memberSb.from('member_admins').select('user_id').eq('user_id',adminUser.id).maybeSingle();
-  if(error||!data){await memberSb.auth.signOut();showAdminGate(false);q('gateLoginMsg').textContent=error?'Admin permission যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return false}
+  if(error||!data){await memberSb.auth.signOut();showAdminGate(true);q('gateLoginMsg').textContent=error?'Admin permission যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return false}
   q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';
   if(sb){const {data:ms}=await sb.auth.getSession();mainAdminReady=!!ms?.session;}
   showAuthenticatedMain();
@@ -974,10 +976,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
   q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());
-  q('gateAdminBtn').addEventListener('click',()=>{q('gateLoginBox').hidden=false;q('gateAdminEmail').focus()});q('gateLoginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
+  if(q('gateAdminBtn'))q('gateAdminBtn').addEventListener('click',()=>{q('gateLoginBox').hidden=false;q('gateAdminEmail').focus()});q('gateLoginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
-  const isAdminEntry=location.hash==='#admin';
-  setPublicLanding(false);checkAdmin().then(ok=>{if(ok)load();else if(isAdminEntry)showAdminGate(true);});
+  setPublicLanding(false);
+  if(IS_SECRET_ADMIN_ROUTE){showAdminGate(true);checkAdmin().then(ok=>{if(ok)load();});}
+  else{const actions=q('publicEntryActions');if(actions)actions.hidden=false;}
 });

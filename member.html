@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css?v=51">
-<link rel="stylesheet" href="member-auth.css?v=12">
+<link rel="stylesheet" href="member-auth.css?v=11">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>সদস্য অ্যাকাউন্ট — আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</title>
 </head>
@@ -39,12 +39,10 @@
 </nav>
 <main class="container main member-main">
   <section id="authCard" class="result-card member-card">
+    <a id="authHomeArrow" class="auth-home-arrow" href="index.html" aria-label="মূল প্রবেশপথে ফিরুন">←</a>
     <div class="section-title"><span class="title-icon">👤</span><div><h2 id="authTitle">সদস্য অ্যাকাউন্ট</h2><p id="authSubtitle">আপনি লগইন করবেন নাকি নতুন অ্যাকাউন্ট তৈরি করবেন—একটি অপশন বেছে নিন।</p></div></div>
 
-    <div id="memberAuthChooser" class="member-auth-chooser">
-      <button id="openMemberLogin" class="btn btn-primary full" type="button">🔐 সদস্য লগইন</button>
-      <button id="openMemberSignup" class="btn btn-light full signup-open" type="button">📝 নতুন সদস্য সাইন আপ</button>
-    </div>
+    <div id="memberAuthChooser" class="member-auth-chooser" hidden></div>
 
     <div id="loginPanel" hidden>
       <form id="loginForm" class="member-form">
@@ -52,8 +50,7 @@
         <label>পাসওয়ার্ড <b>*</b><span class="password-field"><input name="password" required type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"><button class="password-toggle" type="button" data-password-toggle aria-label="পাসওয়ার্ড দেখুন">👁️</button></span></label>
         <button class="btn btn-primary full" type="submit">🔐 সদস্য লগইন</button>
       </form>
-      <button id="loginBack" class="btn btn-light full auth-back" type="button">← আগের পেজে ফিরে যান</button>
-      <button id="loginToSignup" class="btn btn-light full auth-secondary" type="button" hidden>📝 নতুন অ্যাকাউন্ট তৈরি করুন</button>
+
     </div>
 
     <div id="signupPanel" hidden>
@@ -64,8 +61,7 @@
         <label>পাসওয়ার্ড <b>*</b><span class="password-field"><input name="password" required type="password" minlength="6" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"><button class="password-toggle" type="button" data-password-toggle aria-label="পাসওয়ার্ড দেখুন">👁️</button></span></label>
         <button class="btn btn-primary full" type="submit">📝 অ্যাকাউন্ট তৈরি করুন</button>
       </form>
-      <button id="signupBack" class="btn btn-light full auth-back" type="button">← আগের পেজে ফিরে যান</button>
-      <button id="signupToLogin" class="btn btn-light full auth-secondary" type="button" hidden>🔐 সদস্য লগইনে যান</button>
+
     </div>
 
     <div id="authMsg" class="message"></div>
@@ -130,10 +126,6 @@
 
   <section id="adminPanel" class="result-card member-card" hidden>
     <div class="section-title"><span class="title-icon">🔐</span><div><h2>মেম্বার অনুমোদন</h2><p>শুধু অনুমোদিত অ্যাডমিনের জন্য — এখান থেকে সদস্য অনুমোদন ও হিসাবের দৃশ্যমানতা নিয়ন্ত্রণ করা যাবে</p></div></div>
-    <div class="admin-route-actions">
-      <a class="btn btn-light" href="index.html">← মূল ওয়েবসাইটে ফিরে যান</a>
-      <button id="adminRouteLogout" class="btn danger" type="button">লগআউট</button>
-    </div>
     <form id="adminLoginForm" class="member-form">
       <label>অ্যাডমিন ইমেইল<input name="email" type="email" required autocomplete="username"></label>
       <label>পাসওয়ার্ড<span class="password-field"><input name="password" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-password-toggle aria-label="পাসওয়ার্ড দেখুন">👁️</button></span></label>
@@ -147,6 +139,6 @@
 <footer><div class="container">© <span id="footerYear"></span> আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ<div class="footer-sub">সদস্য অ্যাকাউন্ট</div></div></footer>
 <script src="member-auth-config.js?v=3"></script>
 <script src="site-settings.js?v=5"></script>
-<script src="member-auth.js?v=16"></script>
+<script src="member-auth.js?v=15"></script>
 </body>
 </html>
