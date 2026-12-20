@@ -584,10 +584,13 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   $('signupForm').onsubmit=signUp;$('loginForm').onsubmit=signIn;$('memberLogout').onclick=logout;$('pendingLogout').onclick=logout;$('adminLoginForm').onsubmit=adminLogin;
   const adminStart=$('adminStartBtn');
   if(adminStart)adminStart.addEventListener('click',async()=>{
-    adminStart.hidden=true;
-    const form=$('adminLoginForm');if(form)form.hidden=false;
-    $('adminMsg').textContent='';
     await loadAdminSession();
+    const {data:{session}}=sb?await sb.auth.getSession():{data:{session:null}};
+    if(!session?.user || !(await isCurrentUserAdmin())){
+      const form=$('adminLoginForm');if(form)form.hidden=false;
+      adminStart.hidden=true;
+    }
+    $('adminMsg').textContent='';
   });
   $('footerYear').textContent=new Date().getFullYear();
   document.querySelectorAll('[data-password-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -615,6 +618,6 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   }
   if(!sb||!mainSb){msg('প্রয়োজনীয় Supabase configuration পাওয়া যায়নি।',false);}
   else if(!isAdminRoute){loadSelectableMembers();loadSession();}
-  else{loadSelectableMembers();}
+  else{loadSelectableMembers();loadAdminSession();}
 
 })();
