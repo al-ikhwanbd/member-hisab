@@ -31,8 +31,6 @@
     if(params.get('admin')==='ikhwan-admin-7f3a91c2'&&location.hash==='#admin'){
       $('authCard').hidden=true;$('pendingCard').hidden=true;$('dashboard').hidden=true;
       $('adminPanel').hidden=false;
-      const start=$('adminStartBtn');if(start)start.hidden=false;
-      const form=$('adminLoginForm');if(form)form.hidden=true;
       $('adminMsg').textContent='';
       return;
     }
@@ -449,17 +447,14 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     return !error && !!data;
   }
   async function showAdminAuthenticated(){
-    const start=$('adminStartBtn');
-    if(start)start.hidden=true;
-    const form=$('adminLoginForm');
-    if(form)form.hidden=true;
     await loadPending();
   }
   async function loadAdminSession(){
     if(!sb)return;
     const {data:{session}}=await sb.auth.getSession();
-    if(!session?.user)return;
+    if(!session?.user){msg('প্রথমে মূল Admin Login থেকে অ্যাডমিন হিসেবে প্রবেশ করুন।',false,'adminMsg');return;}
     if(await isCurrentUserAdmin())await showAdminAuthenticated();
+    else msg('এই সেশনে অ্যাডমিন অনুমতি পাওয়া যায়নি।',false,'adminMsg');
   }
   async function adminLogin(e){
     e.preventDefault();
@@ -581,17 +576,7 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   window.addEventListener('hashchange',()=>{const v=location.hash.replace('#','');if(['myAccount','personal','members','due','profitExpenseDetails','fund','notices'].includes(v)&&!$('dashboard').hidden)showMemberView(v);});
   $('personalForm').onsubmit=e=>{e.preventDefault();renderPersonal();};
   $('membersForm').onsubmit=e=>{e.preventDefault();renderAllMembers();};
-  $('signupForm').onsubmit=signUp;$('loginForm').onsubmit=signIn;$('memberLogout').onclick=logout;$('pendingLogout').onclick=logout;$('adminLoginForm').onsubmit=adminLogin;
-  const adminStart=$('adminStartBtn');
-  if(adminStart)adminStart.addEventListener('click',async()=>{
-    await loadAdminSession();
-    const {data:{session}}=sb?await sb.auth.getSession():{data:{session:null}};
-    if(!session?.user || !(await isCurrentUserAdmin())){
-      const form=$('adminLoginForm');if(form)form.hidden=false;
-      adminStart.hidden=true;
-    }
-    $('adminMsg').textContent='';
-  });
+  $('signupForm').onsubmit=signUp;$('loginForm').onsubmit=signIn;$('memberLogout').onclick=logout;$('pendingLogout').onclick=logout;
   $('footerYear').textContent=new Date().getFullYear();
   document.querySelectorAll('[data-password-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
     const input=btn.parentElement?.querySelector('input');
@@ -608,8 +593,7 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   if(!isAdminRoute&&!['login','signup'].includes(requestedMode)){location.replace('index.html');return;}
   if(isAdminRoute){
     $('authCard').hidden=true;$('pendingCard').hidden=true;$('dashboard').hidden=true;$('adminPanel').hidden=false;
-    $('adminStartBtn').hidden=false;
-    $('adminLoginForm').hidden=true;
+
   }else{
     $('adminPanel').hidden=true;
     $('memberAuthChooser').hidden=true;

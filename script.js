@@ -465,7 +465,7 @@ const WEB_UI_DEFAULTS={
     {id:'admin',icon:'🔐',label:'এডমিন প্যানেল',enabled:true}
   ],
   admin_submenu:[
-    {id:'memberApproval',icon:'📝',label:'নতুন সদস্য অনুমোদন',enabled:true},
+    {id:'memberApproval',icon:'📝',label:'মেম্বার অনুমোদন',enabled:true},
     {id:'memberLogin',icon:'🧑‍💻',label:'মেম্বার লগইন / অ্যাকাউন্ট',enabled:true}
   ],
   add_options:[
@@ -978,7 +978,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
   q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());
-  if(q('adminEntryBtn'))q('adminEntryBtn').addEventListener('click',async()=>{const ok=await checkAdmin();if(!ok){q('adminEntryBtn').hidden=true;q('gateLoginBox').hidden=false;q('gateAdminEmail').focus()}});q('gateLoginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
+  if(q('adminEntryBtn'))q('adminEntryBtn').addEventListener('click',async()=>{const actions=q('publicEntryActions');if(actions)actions.hidden=true;q('adminEntryBtn').hidden=true;const ok=await checkAdmin();if(!ok){q('gateLoginBox').hidden=false;q('gateAdminEmail').focus()}});q('gateLoginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
