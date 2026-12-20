@@ -1,16 +1,237 @@
 <!doctype html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="robots" content="noindex,nofollow">
-  <title>Admin — আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</title>
-  <style>
-    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff}
-    iframe{display:block;width:100%;height:100%;height:100dvh;border:0}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#087f4e">
+<meta name="description" content="আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশের হিসাব দেখুন">
+<link rel="icon" type="image/png" href="favicon.png?v=1">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
+<link rel="manifest" href="manifest.json?v=3">
+<title>আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ — হিসাব</title>
+<link rel="stylesheet" href="style.css?v=51">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <iframe src="../member.html?admin=ikhwan-admin-7f3a91c2#admin" title="অ্যাডমিন লগইন ও প্যানেল"></iframe>
+<header class="top-header">
+  <div class="nav container">
+    <a class="brand" href="#personal" aria-label="আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ">
+      <img class="logo" src="Al ikhwan logo.jpg" alt="আল ইখওয়ান ইসলামী সংস্থার লোগো">
+      <div class="brand-text">
+        <strong>আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</strong>
+        <span>সংস্থার হিসাব অনলাইনে দেখুন</span>
+      </div>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-label="মেইন মেনু" aria-expanded="false" hidden>☰</button>
+  </div>
+  <div class="hero">
+    <div class="container">
+      <h1>আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</h1>
+      <p>বানিপুর, কেন্দুয়া, নেত্রকোনা, মোমেনশাহী, ঢাকা</p>
+    </div>
+  </div>
+</header>
+
+<section id="authGate" class="result-card auth-gate">
+  <div class="section-title"><span class="title-icon">🔐</span><div><h2>প্রবেশ করুন</h2></div></div>
+  <div class="gate-actions" id="publicEntryActions">
+    <a class="btn btn-primary" href="member.html?mode=login">Member Login</a>
+    <a class="btn btn-light" href="member.html?mode=signup">Member Sign Up</a>
+  </div>
+  <div id="gateLoginBox" class="login-card" hidden>
+    <div class="login-heading"><span>🔐</span><div><h3>Admin Login</h3><p class="muted">Admin ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p></div></div>
+    <div class="login-fields"><input id="gateAdminEmail" type="email" autocomplete="username" placeholder="Admin Email"><input id="gateAdminPassword" type="password" autocomplete="current-password" placeholder="Password"></div>
+    <button class="btn btn-primary full" id="gateLoginBtn">🔐 Admin Login</button><div id="gateLoginMsg" class="message"></div>
+  </div>
+</section>
+
+<div class="menu-overlay" id="menuOverlay"></div>
+<nav id="mobileMenu" aria-label="মেইন মেনু">
+  <button class="menu-close" id="menuClose" aria-label="মেনু বন্ধ করুন">×</button>
+  <div class="drawer-logo"><img src="Al ikhwan logo.jpg" alt="আল ইখওয়ান ইসলামী সংস্থার লোগো"></div>
+  <div class="drawer-title">মেইন মেনু</div>
+  <a href="#personal" data-view="personal"><span>👤</span>সদস্যদের ব্যক্তিগত হিসাব</a>
+  <a href="#members" data-view="members"><span>👥</span>সকল সদস্যদের হিসাব</a>
+  <a href="#due" data-view="due"><span>📊</span>সংস্থার মোট হিসাব</a>
+  <a href="#profitExpenseDetails" data-view="profitExpenseDetails"><span>📋</span>লভ্যাংশ ও খরচের বিবরণ</a>
+  <a href="#fund" data-view="fund"><span>💰</span>অবশিষ্ট তহবিলের খাত</a>
+  <a href="#notices" data-view="notices"><span>📢</span>নোটিশ</a>
+  <a href="#admin" data-view="admin"><span>🔐</span>এডমিন প্যানেল</a>
+  <div id="adminMenuSubmenu" class="admin-menu-submenu" aria-label="এডমিন প্যানেলের অতিরিক্ত অপশন">
+    <a href="member.html?admin=ikhwan-admin-7f3a91c2#admin" data-admin-submenu="memberApproval"><span>📝</span>নতুন সদস্য অনুমোদন</a>
+  </div>
+</nav>
+
+<main id="mainContent" class="container main" hidden>
+  <section id="personal" class="result-card page-section">
+    <div class="section-title">
+      <span class="title-icon">👤</span>
+      <div><h2>সদস্যদের ব্যক্তিগত হিসাব</h2><p>সাল ও সদস্য নির্বাচন করে ব্যক্তিগত হিসাব দেখুন</p></div>
+    </div>
+    <form id="personalForm" novalidate>
+      <div class="field"><label for="personalYear">সাল নির্বাচন করুন <b>*</b></label><select id="personalYear" required></select></div>
+      <div class="field"><label for="personalMember">সদস্য নির্বাচন করুন <b>*</b></label><select id="personalMember" required><option value="">-- সদস্য নির্বাচন করুন --</option></select></div>
+      <div class="actions single-action"><button type="submit" class="btn btn-primary">অনুসন্ধান করুন</button></div>
+    </form>
+    <div id="personalMessage" class="message hidden"></div>
+    <div id="personalResult" class="report-output"><div class="empty-state">সাল ও সদস্য নির্বাচন করে অনুসন্ধান করুন।</div></div>
+    <div id="personalTotalResult" class="report-output"></div>
+  </section>
+
+  <section id="members" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">👥</span><div><h2>সকল সদস্যদের হিসাব</h2><p>নির্বাচিত বছরের সকল সদস্যের মাসিক হিসাব দেখুন</p></div></div>
+    <form id="membersForm" novalidate>
+      <div class="field"><label for="allMembersYear">সাল নির্বাচন করুন <b>*</b></label><select id="allMembersYear" required></select></div>
+      <div class="actions single-action"><button type="submit" class="btn btn-primary">হিসাব দেখুন</button></div>
+    </form>
+    <div id="allMembersResult" class="report-output"><div class="empty-state">একটি বছর নির্বাচন করে হিসাব দেখুন।</div></div>
+  </section>
+
+  <section id="due" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">📊</span><div><h2>সংস্থার মোট হিসাব</h2><p>সংস্থার সকল বছরের মোট আর্থিক হিসাব</p></div></div>
+    <div id="totalResult" class="report-output"><div class="loading">ডাটা লোড হচ্ছে...</div></div>
+  </section>
+
+  <section id="profitExpenseDetails" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">📋</span><div><h2>লভ্যাংশ ও খরচের বিবরণ</h2><p>লভ্যাংশ ও বিবিধ খরচের বিস্তারিত হিসাব</p></div></div>
+    <div id="profitExpenseDetailsResult" class="report-output"><div class="loading">ডাটা লোড হচ্ছে...</div></div>
+  </section>
+
+  <section id="fund" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">💰</span><div><h2>অবশিষ্ট তহবিলের খাত</h2><p>কোন কোন খাতে অর্থ ব্যবহার হয়েছে এবং বর্তমানে কত তহবিল আছে</p></div></div>
+    <div id="fundResult" class="report-output"></div>
+  </section>
+
+  <section id="notices" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">📢</span><div><h2>নোটিশ</h2><p>সংস্থার প্রকাশিত ঘোষণা ও নোটিশ</p></div></div>
+    <div id="noticeResult" class="notice-list"><div class="loading">ডাটা লোড হচ্ছে...</div></div>
+  </section>
+
+  <section id="admin" class="result-card page-section">
+    <div class="section-title"><span class="title-icon">🔐</span><div><h2>এডমিন প্যানেল</h2><p>শুধুমাত্র অনুমোদিত অ্যাডমিনের জন্য</p></div></div>
+
+    <div id="loginBox" class="login-card" hidden><div id="loginMsg" class="message"></div></div>
+
+    <div id="adminBox" hidden>
+      <div class="adminbar"><div><b id="adminUser"></b><span class="admin-badge">ADMIN</span></div><button class="btn danger" id="logoutBtn">লগআউট</button></div>
+
+
+
+
+      <h2 class="choose-title">যুক্ত করার অপশন বাছাই করুন</h2>
+      <div class="admin-select-row">
+        <select id="addSelect" aria-label="যুক্ত করার অপশন">
+          <option value="">-- যুক্ত করার বিষয় নির্বাচন করুন --</option>
+          <option value="member">নতুন সদস্য</option>
+          <option value="payment">মাসিক জমা</option>
+          <option value="profit">লভ্যাংশ</option>
+          <option value="expense">বিবিধ খরচ</option>
+          <option value="asset">অবশিষ্ট তহবিলের খাত</option>
+          <option value="notice">নোটিশ</option>
+        </select>
+        <button type="button" class="btn btn-primary admin-open" id="addOpen">অনুসন্ধান করুন</button>
+      </div>
+
+      <div id="addArea" class="admin-form-area">
+        <form id="memberForm" class="admin-form"><h3>👤 নতুন সদস্য</h3><input name="id" type="hidden"><input name="name" required placeholder="সদস্যের নাম"><input name="address" placeholder="ঠিকানা"><input name="mobile" placeholder="মোবাইল নম্বর"><div class="form-actions"><button class="btn btn-primary">সদস্য সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('memberForm')">পরিষ্কার</button></div></form>
+
+        <form id="paymentForm" class="admin-form"><h3>💰 মাসিক জমা</h3><input name="id" type="hidden"><select name="member_id" id="payMember" required></select><input name="year" type="number" min="2021" max="2100" required placeholder="বছর"><select name="month" required><option value="">-- শুরুর মাস নির্বাচন করুন --</option><option value="1">জানুয়ারি</option><option value="2">ফেব্রুয়ারি</option><option value="3">মার্চ</option><option value="4">এপ্রিল</option><option value="5">মে</option><option value="6">জুন</option><option value="7">জুলাই</option><option value="8">আগস্ট</option><option value="9">সেপ্টেম্বর</option><option value="10">অক্টোবর</option><option value="11">নভেম্বর</option><option value="12">ডিসেম্বর</option></select><input name="month_count" type="number" min="1" max="12" value="1" required placeholder="কত মাস"><input name="paid_amount" type="number" min="0" step="0.01" required placeholder="মোট জমার পরিমাণ"><div class="form-actions"><button class="btn btn-primary">জমা সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('paymentForm')">পরিষ্কার</button></div></form>
+
+        <form id="profitForm" class="admin-form"><h3>📈 লভ্যাংশ</h3><input name="id" type="hidden"><input name="year" type="number" min="2021" max="2100" required placeholder="বছর"><input name="description" required placeholder="লভ্যাংশের বিবরণ"><input name="total_profit" type="number" min="0" required placeholder="মোট লভ্যাংশ"><div class="form-actions"><button class="btn btn-primary">লভ্যাংশ সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('profitForm')">পরিষ্কার</button></div></form>
+
+        <form id="expenseForm" class="admin-form"><h3>🧾 বিবিধ খরচ</h3><input name="id" type="hidden"><input name="year" type="number" min="2021" max="2100" required placeholder="বছর"><input name="description" required placeholder="খরচের বিবরণ"><input name="amount" type="number" min="0" required placeholder="পরিমাণ"><div class="form-actions"><button class="btn btn-primary">খরচ সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('expenseForm')">পরিষ্কার</button></div></form>
+
+        <form id="assetForm" class="admin-form"><h3>🏦 অবশিষ্ট তহবিলের খাত</h3><input name="id" type="hidden"><input name="year" type="number" min="2021" max="2100" required placeholder="বছর"><input name="date" type="date" required><input name="category" required placeholder="খাত, যেমন জমি বাবদ"><input name="description" required placeholder="কার কাছে/কোথায় / বিস্তারিত"><input name="amount" type="number" min="0" required placeholder="পরিমাণ"><div class="form-actions"><button class="btn btn-primary">খাত সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('assetForm')">পরিষ্কার</button></div></form>
+
+        <form id="noticeForm" class="admin-form"><h3>📢 নোটিশ</h3><input name="id" type="hidden"><input name="title" required placeholder="নোটিশের শিরোনাম"><textarea name="description" required placeholder="নোটিশের বিবরণ"></textarea><div class="form-actions"><button class="btn btn-primary">নোটিশ সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('noticeForm')">পরিষ্কার</button></div></form>
+      </div>
+
+      <h2 class="choose-title">সম্পাদনার অপশন বাছাই করুন</h2>
+      <div class="admin-select-row">
+        <select id="manageSelect" aria-label="সম্পাদনার অপশন">
+          <option value="">-- সম্পাদনার বিষয় নির্বাচন করুন --</option>
+          <option value="members">সদস্য ব্যবস্থাপনা</option>
+          <option value="payments">জমা ব্যবস্থাপনা</option>
+          <option value="profits">লভ্যাংশ ব্যবস্থাপনা</option><option value="dividendVisibility">সদস্যদের লভ্যাংশ Public/Hide</option>
+          <option value="expenses">খরচ ব্যবস্থাপনা</option>
+          <option value="assets">অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</option>
+          <option value="notices">নোটিশ ব্যবস্থাপনা</option><option value="websiteSettings">⚙️ ওয়েবসাইট সেটিংস</option>
+        </select>
+        <button type="button" class="btn btn-primary admin-open" id="manageOpen">অনুসন্ধান করুন</button>
+      </div>
+
+      <div id="managementArea" class="management-area">
+        <div id="manageWebsiteSettings" class="admin-data">
+      <div class="website-settings-card" id="websiteSettingsCard">
+                <div class="settings-heading"><div><h2>⚙️ ওয়েবসাইট সেটিংস</h2><p>নাম, লোগো, রং, যোগাযোগ, মেনু ও অন্যান্য দৃশ্যমান তথ্য পরিবর্তন করুন। Save করার আগে Preview দেখে নিন।</p></div></div>
+                <form id="websiteSettingsForm" class="website-settings-form">
+                  <div class="settings-grid">
+                    <label>ওয়েবসাইট/সংস্থার নাম<input name="site_name" required></label>
+                    <label>সাবটাইটেল<input name="site_tagline"></label>
+                    <label>Hero শিরোনাম<input name="hero_title"></label>
+                    <label>Hero ঠিকানা/উপশিরোনাম<input name="hero_subtitle"></label>
+                    <label>ঠিকানা<input name="address"></label>
+                    <label>ফোন<input name="phone"></label>
+                    <label>ই-মেইল<input name="email" type="email"></label>
+                    <label>Facebook/সোশ্যাল লিংক<input name="facebook_url" type="url" placeholder="https://..."></label>
+                    <label>ওয়েবসাইট লিংক<input name="website_url" type="url" placeholder="https://..."></label>
+                    <label>Logo URL<input name="logo_url" placeholder="Upload করলে এখানে URL বসবে"></label>
+                    <label>Favicon URL<input name="favicon_url"></label>
+                    <label>Hero Background Image URL<input name="hero_image_url" placeholder="ঐচ্ছিক"></label>
+                    <label>Logo Upload<input id="settingsLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                    <label>Favicon Upload<input id="settingsFaviconFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                    <label>Hero Image Upload<input id="settingsHeroFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+                  </div>
+                  <div class="settings-color-grid">
+                    <label>Primary Color<input name="primary_color" type="color"></label>
+                    <label>Secondary Color<input name="secondary_color" type="color"></label>
+                    <label>Accent Color<input name="accent_color" type="color"></label>
+                    <label>Background Color<input name="background_color" type="color"></label>
+                    <label>Card Color<input name="card_color" type="color"></label>
+                    <label>Text Color<input name="text_color" type="color"></label>
+                  </div>
+                  <div class="settings-grid">
+                    <label>Footer-এর প্রধান লেখা<input name="footer_text"></label>
+                    <label>Footer-এর নিচের লেখা<input name="footer_subtext"></label>
+                    <label>Member Footer লেখা<input name="member_footer_subtext"></label>
+                    <label>মেনুর শিরোনাম<input name="menu_title"></label>
+                    <label>ব্যক্তিগত হিসাব মেনু<input name="menu_personal"></label>
+                    <label>সকল সদস্য মেনু<input name="menu_members"></label>
+                    <label>মোট হিসাব মেনু<input name="menu_due"></label>
+                    <label>লভ্যাংশ/খরচ মেনু<input name="menu_profit"></label>
+                    <label>তহবিল মেনু<input name="menu_fund"></label>
+                    <label>নোটিশ মেনু<input name="menu_notices"></label>
+                    <label class="settings-wide">Browser/SEO Description<input name="meta_description"></label>
+                  </div>
+                  <div class="settings-actions">
+                    <button type="button" class="btn btn-light" id="websiteSettingsPreview">👁️ Preview / ভিউ</button>
+                    <button type="button" class="btn btn-light" id="websiteSettingsReset">↩️ আগের সেটিংস</button>
+                    <button type="submit" class="btn btn-primary" id="websiteSettingsSave">💾 Save Changes</button>
+                  </div>
+                  <div id="websiteSettingsMsg" class="message"></div>
+                </form>
+              </div>
+        </div>
+        <div id="manageMembers" class="admin-data"><h3>👥 সদস্য ব্যবস্থাপনা</h3><div id="adminMembers" class="table-wrap"></div></div>
+        <div id="managePayments" class="admin-data"><h3>💰 জমা ব্যবস্থাপনা</h3><div class="management-filter"><label>সাল নির্বাচন করুন<select id="paymentManageYear"></select></label><label>মাস নির্বাচন করুন<select id="paymentManageMonth"><option value="">-- মাস নির্বাচন করুন --</option><option value="all">সকল মাস</option><option value="1">জানুয়ারি</option><option value="2">ফেব্রুয়ারি</option><option value="3">মার্চ</option><option value="4">এপ্রিল</option><option value="5">মে</option><option value="6">জুন</option><option value="7">জুলাই</option><option value="8">আগস্ট</option><option value="9">সেপ্টেম্বর</option><option value="10">অক্টোবর</option><option value="11">নভেম্বর</option><option value="12">ডিসেম্বর</option></select></label><label>সদস্য নির্বাচন করুন<select id="paymentManageMember"><option value="">-- সদস্য নির্বাচন করুন --</option></select></label></div><div id="adminPayments" class="table-wrap"></div></div>
+        <div id="manageProfits" class="admin-data"><h3>📈 লভ্যাংশ ব্যবস্থাপনা</h3><div id="adminProfits" class="table-wrap"></div></div><div id="manageDividendVisibility" class="admin-data"><h3>👥 সদস্যদের লভ্যাংশ Public/Hide</h3><div id="adminDividendVisibility" class="table-wrap"></div></div>
+        <div id="manageExpenses" class="admin-data"><h3>🧾 খরচ ব্যবস্থাপনা</h3><div id="adminExpenses" class="table-wrap"></div></div>
+        <div id="manageAssets" class="admin-data"><h3>🏦 অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</h3><div id="adminAssets" class="table-wrap"></div></div>
+        <div id="manageNotices" class="admin-data"><h3>📢 নোটিশ ব্যবস্থাপনা</h3><div id="adminNotices" class="table-wrap"></div></div>
+      </div>
+      <div id="adminMsg" class="message"></div>
+    </div>
+  </section>
+
+  <section id="home" class="hidden-home" aria-hidden="true"></section>
+</main>
+
+<footer>
+  <div class="container">© <span id="footerYear"></span> আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ<div class="footer-sub">সকল অধিকার সংরক্ষিত</div></div>
+</footer>
+<script src="supabase-config.js"></script>
+<script src="member-auth-config.js?v=4"></script>
+<script src="site-settings.js?v=6"></script>
+<script src="script.js?v=51"></script>
 </body>
 </html>
