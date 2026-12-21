@@ -453,7 +453,7 @@ async function logout(){if(memberSb)await memberSb.auth.signOut();if(sb)await sb
 const WEB_UI_DEFAULTS={
   colors:{
     primary:'#087f4e',secondary:'#0f6b4a',accent:'#f0b429',background:'#f4f8f6',
-    card:'#ffffff',text:'#17322a',header:'#087f4e',statusBar:'#087f4e',footer:'#076f45',button:'#087f4e',loading:'#ffffff'
+    card:'#ffffff',text:'#17322a',header:'#087f4e',statusBar:'#087f4e',footer:'#076f45',button:'#087f4e',loading:'#E8F4FF'
   },
   menu:[
     {id:'personal',icon:'👤',label:'সদস্যদের ব্যক্তিগত হিসাব',enabled:true},

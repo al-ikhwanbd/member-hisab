@@ -18,7 +18,7 @@
     meta_description:'আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশের হিসাব দেখুন'
   };
   const DEFAULT_UI_SETTINGS={
-    colors:{header:DEFAULTS.primary_color,statusBar:DEFAULTS.primary_color,footer:'#076f45',button:DEFAULTS.primary_color,loading:'#ffffff'},
+    colors:{header:DEFAULTS.primary_color,statusBar:DEFAULTS.primary_color,footer:'#076f45',button:DEFAULTS.primary_color,loading:'#E8F4FF'},
     menu:[
       {id:'personal',icon:'👤',label:DEFAULTS.menu_personal,enabled:true},
       {id:'members',icon:'👥',label:DEFAULTS.menu_members,enabled:true},
