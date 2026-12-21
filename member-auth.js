@@ -344,12 +344,34 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     if(!result||!currentMainMember)return;
     result.innerHTML=currentMemberSummaryHtml();
   }
+  function memberPersonalReportShell(title,subtitle,body){
+    // Match the Admin panel's personal-account all-years download layout.
+    return `<!doctype html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;background:#fff;color:#17221f;font-family:Arial,"Noto Sans Bengali","Noto Sans",sans-serif}
+    .report{max-width:900px;margin:0 auto}.head{text-align:center;margin-bottom:18px}.head h1{margin:0;font-size:28px;font-weight:800}.head p{margin:5px 0 0;font-size:13px;color:#65736e}.title{text-align:center;margin-bottom:18px}.title h2{margin:0 0 5px;font-size:22px}.title p{margin:0;font-size:13px;color:#65736e}
+    .table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #c9d6d1;text-align:center;padding:4px 3px;font-size:10px;line-height:1.2;white-space:nowrap}th{font-weight:800;background:#f0f6f3}td.name,th.name{text-align:left;white-space:nowrap}.personal-report-table th,.personal-report-table td{padding-top:6px;padding-bottom:6px}.total-row td{font-weight:800;background:#f6faf8}
+    .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.summary>div{border:1px solid #cfded8;border-radius:7px;padding:9px;text-align:center;background:#f7fbf9}.summary span{display:block;font-size:11px;color:#63716c}.summary strong{display:block;margin-top:3px;font-size:17px}
+    @media print{@page{margin:10mm}.report{max-width:none!important}.head{margin-top:0}.table-wrap{overflow:visible!important}table{width:100%!important;table-layout:fixed}thead{display:table-row-group!important}tfoot{display:table-row-group!important}.total-row{break-inside:avoid!important;page-break-inside:avoid!important}.summary{break-inside:avoid!important;page-break-inside:avoid!important}}@media(max-width:600px){body{padding:8px}.head h1{font-size:22px}.title h2{font-size:18px}.report{max-width:none}th,td{font-size:9px;padding:3px 2px}}
+    </style></head><body><main class="report"><div class="head"><h1>আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</h1><p>বানিপুর, কেন্দুয়া, নেত্রকোনা, মোমেনশাহী, ঢাকা</p></div><div class="title"><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${body}</main></body></html>`;
+  }
   function downloadCurrentMemberAllYearsReport(){
-    if(!currentMainMember)return;
-    const y=$('personalYear'),id=$('personalMember');
-    if(y)y.value='all';
-    if(id)id.value=String(currentMainMember.id);
-    downloadPersonalReport();
+    const m=currentMainMember;
+    if(!m)return;
+    const ys=years();
+    const rows=ys.map(yr=>{
+      const monthCells=months.map((_,mi)=>{
+        const paid=memberMonthPaid(m,yr,mi+1);
+        return `<td>${paid>0?Number(paid).toLocaleString('bn-BD'):''}</td>`;
+      }).join('');
+      return `<tr><td>${esc(yr)}</td>${monthCells}<td>${money(memberPaid(m,yr))}</td><td>${money(memberDue(m,yr))}</td></tr>`;
+    }).join('');
+    const dividendVisible=!!currentDividendPublic;
+    const dividend=dividendVisible?memberDividend(m):0;
+    const totalPaidAll=memberPaid(m,'all');
+    const totalDueAll=memberDue(m,'all');
+    const summary=`<div class="summary"><div><span>মোট পরিশোধ</span><strong>${money(totalPaidAll)}</strong></div><div><span>মোট বাকি</span><strong>${money(totalDueAll)}</strong></div><div><span>মোট লভ্যাংশ</span><strong>${dividendVisible?money(dividend):'গোপন'}</strong></div><div><span>সর্বমোট প্রাপ্য</span><strong>${money(totalPaidAll+dividend)}</strong></div></div>`;
+    const body=`<div class="table-wrap"><table class="personal-report-table"><thead><tr><th>সাল</th>${months.map(monthName=>`<th>${monthName}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody></table></div>${summary}`;
+    downloadHtmlFile(`personal-all-${String(m.name).replace(/[^\u0980-\u09FFa-zA-Z0-9_-]+/g,'-')}.html`,memberPersonalReportShell(`${m.name} - সকল বছরের হিসাব`,'মাসভিত্তিক সকল বছরের হিসাব',body));
   }
 
   function renderPersonal(){
