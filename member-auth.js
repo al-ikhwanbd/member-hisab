@@ -304,7 +304,7 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     const remainingFundAmount=totalDeposit+totalProfitAmount-totalExpenseAmount;
     return `<div class="my-account-home">
       <div class="my-account-member-title">
-        <h2 class="my-account-label">আমার ব্যক্তিগত হিসাব</h2>
+        <h2 class="my-account-label">ব্যক্তিগত হিসাব</h2>
         <p class="my-account-member-name">${esc(currentMainMember.name)}</p>
         <p>সকল বছরের মোট হিসাব</p>
       </div>

@@ -59,15 +59,21 @@
 .auth-home-arrow:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
 
-/* Personal account heading and matching amount size with organization summary cards. */
-.my-account-member-title .my-account-label{font-size:24px;margin:0 0 5px}
+/* Personal account heading and organization-card amount sizes. */
+.my-account-member-title .my-account-label{font-size:24px;margin:0 0 5px;color:#000!important}
 .my-account-member-title .my-account-member-name{font-size:30px;font-weight:900;color:var(--green);line-height:1.25;margin:0}
-.my-account-home .member-home-summary-grid article strong{font-size:clamp(15px,2.6vw,22px)}
+/* Match organization totals to the original personal-account amount size. */
+.my-account-home .member-home-summary-grid article strong,
+.my-account-home .my-account-org-grid article strong{font-size:28px!important;line-height:1.25}
 @media(max-width:700px){
   .my-account-member-title .my-account-label{font-size:22px}
   .my-account-member-title .my-account-member-name{font-size:28px}
+  .my-account-home .member-home-summary-grid article strong,
+  .my-account-home .my-account-org-grid article strong{font-size:23px!important}
 }
 @media(max-width:420px){
   .my-account-member-title .my-account-label{font-size:20px}
   .my-account-member-title .my-account-member-name{font-size:26px}
+  .my-account-home .member-home-summary-grid article strong,
+  .my-account-home .my-account-org-grid article strong{font-size:23px!important}
 }
