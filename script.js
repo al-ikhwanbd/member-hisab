@@ -1,9 +1,14 @@
+// Main হিসাবের Supabase session আলাদাভাবে persistent রাখা হয়, যাতে
+// Main project-এর admin_users/RLS policy অ্যাডমিনকে চিনতে পারে।
 const sb=(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
-// Admin authentication is intentionally kept in the Member Auth project,
-// while the existing Hisab data continues to use the main project above.
+  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  }):null;
+// Member account ও member approval-এর বিদ্যমান authentication অপরিবর্তিত।
 const memberSb=(window.supabase&&window.MEMBER_SUPABASE_URL&&window.MEMBER_SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY):null;
+  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  }):null;
 
 const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
@@ -405,6 +410,15 @@ function showAuthenticatedMain(){
   setPublicLanding(true);
   route();
 }
+async function hasMainAdminPermission(){
+  if(!sb)return false;
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+  if(sessionError||!session?.user){mainAdminReady=false;return false;}
+  const {data,error}=await sb.from('admin_users')
+    .select('user_id').eq('user_id',session.user.id).maybeSingle();
+  mainAdminReady=!error&&!!data;
+  return mainAdminReady;
+}
 async function checkAdmin(){
   if(!memberSb){showAdminGate(false);q('gateLoginMsg').textContent='Admin authentication configuration পাওয়া যায়নি।';return false}
   const {data:{session}}=await memberSb.auth.getSession();
@@ -412,41 +426,57 @@ async function checkAdmin(){
   if(!adminUser){showAdminGate(false);return false}
   const {data,error}=await memberSb.from('member_admins').select('user_id').eq('user_id',adminUser.id).maybeSingle();
   if(error||!data){await memberSb.auth.signOut();showAdminGate(true);q('gateLoginMsg').textContent=error?'Admin permission যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return false}
+  // Member session alone is not sufficient for Main Hisab writes.
+  // Require a valid Main Supabase session whose UID exists in admin_users.
+  if(!await hasMainAdminPermission()){
+    showAdminGate(true);
+    q('gateLoginMsg').textContent='Main Supabase Admin session পাওয়া যায়নি বা admin_users অনুমতি মেলেনি। Admin ইমেইল ও পাসওয়ার্ড দিয়ে আবার লগইন করুন।';
+    return false;
+  }
   q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';
-  if(sb){const {data:ms}=await sb.auth.getSession();mainAdminReady=!!ms?.session;}
   showAuthenticatedMain();
   await loadDividendVisibility();renderAdminData();initWebsiteSettings();
   return true;
 }
 
 async function login(){
-  if(!memberSb){q('gateLoginMsg').textContent='Admin authentication configuration পাওয়া যায়নি।';return}
+  if(!memberSb||!sb){q('gateLoginMsg').textContent='প্রয়োজনীয় Supabase configuration পাওয়া যায়নি।';return}
   q('gateLoginMsg').textContent='লগইন হচ্ছে...';
-  const {error}=await memberSb.auth.signInWithPassword({email:q('gateAdminEmail').value.trim(),password:q('gateAdminPassword').value});
-  if(error){q('gateLoginMsg').textContent=error.message;return}
-  const ok=await checkAdmin();
-  if(ok){
-    const enteredEmail=q('gateAdminEmail').value.trim().toLowerCase();
-    const password=q('gateAdminPassword').value;
-    // Member Supabase ও Main Supabase-এ Admin email আলাদা হতে পারে।
-    // তাই অনুমোদিত দুই Admin email-এর mapping অনুযায়ী Main Supabase-এ চেষ্টা করা হয়।
-    const mainAdminEmails=[enteredEmail, 'mdkefayatullah25@gmail.com', 'alikhwanisbd@gmail.com'].filter((v,i,a)=>v&&a.indexOf(v)===i);
-    let mainAuthError=null;
-    if(sb){
-      for(const mainEmail of mainAdminEmails){
-        const attempt=await sb.auth.signInWithPassword({email:mainEmail,password});
-        if(!attempt.error){mainAuthError=null;break;}
-        mainAuthError=attempt.error;
-      }
-    }else mainAuthError=new Error('Main Supabase unavailable');
-    mainAdminReady=!mainAuthError;
-    if(mainAuthError){q('gateLoginMsg').textContent='এডমিন লগইন হয়েছে। তবে মূল হিসাবের Main Supabase Admin account-এর email/password মিলছে না। Main Supabase-এ অনুমোদিত Admin account-এর একই password ব্যবহার করুন।';}
-    else q('gateLoginMsg').textContent='এডমিন লগইন সফল হয়েছে।';
-    q('gateAdminPassword').value='';
-    await load();
+  const email=q('gateAdminEmail').value.trim();
+  const password=q('gateAdminPassword').value;
+  const {data:memberData,error:memberError}=await memberSb.auth.signInWithPassword({email,password});
+  if(memberError){q('gateLoginMsg').textContent=memberError.message;return}
+  adminUser=memberData.user||null;
+  const {data:memberAdmin,error:memberAdminError}=await memberSb.from('member_admins')
+    .select('user_id').eq('user_id',adminUser?.id||'').maybeSingle();
+  if(memberAdminError||!memberAdmin){
+    await memberSb.auth.signOut();
+    q('gateLoginMsg').textContent=memberAdminError?'Member Admin permission যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';
+    return;
   }
+  // Main Supabase Auth account and admin_users UID are configured separately
+  // by the site owner; use the same credentials entered for this admin login.
+  const {data:mainData,error:mainError}=await sb.auth.signInWithPassword({email,password});
+  if(mainError){
+    mainAdminReady=false;
+    q('gateLoginMsg').textContent='Member Admin লগইন হয়েছে, কিন্তু Main Supabase লগইন ব্যর্থ হয়েছে। Main Supabase-এর একই ইমেইল ও পাসওয়ার্ড যাচাই করুন।';
+    return;
+  }
+  const {data:mainAdmin,error:mainAdminError}=await sb.from('admin_users')
+    .select('user_id').eq('user_id',mainData.user.id).maybeSingle();
+  if(mainAdminError||!mainAdmin){
+    await sb.auth.signOut();
+    mainAdminReady=false;
+    q('gateLoginMsg').textContent=mainAdminError?'Main Supabase admin_users অনুমতি যাচাই করা যায়নি।':'Main Supabase-এর এই User ID admin_users টেবিলে অনুমোদিত নয়।';
+    return;
+  }
+  mainAdminReady=true;
+  q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';
+  showAuthenticatedMain();
+  q('gateAdminPassword').value='';
+  q('gateLoginMsg').textContent='এডমিন লগইন সফল হয়েছে। সেশন এই ব্রাউজারে সংরক্ষিত থাকবে।';
+  await loadDividendVisibility();renderAdminData();initWebsiteSettings();await load();
 }
-
 async function logout(){if(memberSb)await memberSb.auth.signOut();if(sb)await sb.auth.signOut();mainAdminReady=false;location.hash='';location.reload()}
 
 /* Additive Website UI Settings: palette, menu controls and admin option controls. */
