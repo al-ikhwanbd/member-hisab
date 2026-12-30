@@ -161,7 +161,7 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     if(!authEmail){msg('এই মোবাইল নম্বরে কোনো সদস্য অ্যাকাউন্ট পাওয়া যায়নি।');return;}
     const {error}=await sb.auth.signInWithPassword({email:String(authEmail),password});
     if(error){msg('মোবাইল নম্বর অথবা পাসওয়ার্ড সঠিক নয়।');return}
-    await loadSession(true);
+    await loadSession();
   }
   async function openMemberNameSelection(linkedMemberId){
     await loadSelectableMembers();
@@ -209,11 +209,8 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
       const {data:link,error:le}=await sb.from('member_account_links').select('main_member_id').eq('member_user_id',session.user.id).maybeSingle();
       if(le)throw le;
       if(!link?.main_member_id)throw new Error('আপনার অ্যাকাউন্টের সঙ্গে কোনো সদস্যের হিসাব এখনো যুক্ত করা হয়নি। অ্যাডমিনকে সদস্য যুক্ত করতে বলুন।');
-      const confirmationKey='alikhwan_member_name_confirmed_'+session.user.id;
-      if(forceNameSelection||localStorage.getItem(confirmationKey)!==String(link.main_member_id)){
-        await openMemberNameSelection(link.main_member_id);
-        return;
-      }
+      // The approved account link is the member identity. Reuse it on every
+      // visit so the member never has to select their name again.
       await finishMemberDashboard(link.main_member_id);
     }catch(err){msg(err.message||'হিসাব লোড করা যায়নি।');showOnly('auth');}
   }
@@ -307,7 +304,8 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     const remainingFundAmount=totalDeposit+totalProfitAmount-totalExpenseAmount;
     return `<div class="my-account-home">
       <div class="my-account-member-title">
-        <h2>${esc(currentMainMember.name)}</h2>
+        <h2 class="my-account-label">আমার ব্যক্তিগত হিসাব</h2>
+        <p class="my-account-member-name">${esc(currentMainMember.name)}</p>
         <p>সকল বছরের মোট হিসাব</p>
       </div>
       <div class="summary-grid member-home-summary-grid">

@@ -57,3 +57,17 @@
 /* Small return arrow on the isolated member authentication pages. */
 .auth-home-arrow{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin:0 0 10px;color:inherit;text-decoration:none;font-size:24px;line-height:1;border-radius:6px}
 .auth-home-arrow:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+
+/* Personal account heading and matching amount size with organization summary cards. */
+.my-account-member-title .my-account-label{font-size:24px;margin:0 0 5px}
+.my-account-member-title .my-account-member-name{font-size:30px;font-weight:900;color:var(--green);line-height:1.25;margin:0}
+.my-account-home .member-home-summary-grid article strong{font-size:clamp(15px,2.6vw,22px)}
+@media(max-width:700px){
+  .my-account-member-title .my-account-label{font-size:22px}
+  .my-account-member-title .my-account-member-name{font-size:28px}
+}
+@media(max-width:420px){
+  .my-account-member-title .my-account-label{font-size:20px}
+  .my-account-member-title .my-account-member-name{font-size:26px}
+}
