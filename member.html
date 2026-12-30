@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css?v=51">
-<link rel="stylesheet" href="member-auth.css?v=11">
+<link rel="stylesheet" href="member-auth.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>সদস্য অ্যাকাউন্ট — আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ</title>
 </head>
@@ -46,7 +46,7 @@
 
     <div id="loginPanel" hidden>
       <form id="loginForm" class="member-form">
-        <label>সদস্যের নাম <b>*</b><select id="loginMember" name="member_id" required><option value="">-- সদস্যের নাম নির্বাচন করুন --</option></select></label>
+        <label>মোবাইল নম্বর <b>*</b><input name="mobile" required inputmode="tel" autocomplete="tel" maxlength="11" placeholder="01XXXXXXXXX"></label>
         <label>পাসওয়ার্ড <b>*</b><span class="password-field"><input name="password" required type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"><button class="password-toggle" type="button" data-password-toggle aria-label="পাসওয়ার্ড দেখুন">👁️</button></span></label>
         <button class="btn btn-primary full" type="submit">🔐 সদস্য লগইন</button>
       </form>
@@ -64,6 +64,12 @@
 
     </div>
 
+    <div id="memberNameSelectPanel" hidden>
+      <form id="memberNameSelectForm" class="member-form">
+        <label>আপনার নাম নির্বাচন করুন <b>*</b><select id="memberNameSelect" required><option value="">-- আপনার নাম নির্বাচন করুন --</option></select></label>
+        <button class="btn btn-primary full" type="submit">সাবমিট করুন</button>
+      </form>
+    </div>
     <div id="authMsg" class="message"></div>
   </section>
 
@@ -134,6 +140,6 @@
 <footer><div class="container">© <span id="footerYear"></span> আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ<div class="footer-sub">সদস্য অ্যাকাউন্ট</div></div></footer>
 <script src="member-auth-config.js?v=3"></script>
 <script src="site-settings.js?v=5"></script>
-<script src="member-auth.js?v=16"></script>
+<script src="member-auth.js?v=17"></script>
 </body>
 </html>
