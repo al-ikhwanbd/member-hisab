@@ -137,7 +137,7 @@ async function setDividendVisibility(memberId,isPublic){if(!mainAdminReady){show
   );
   if(error){showMessage('লভ্যাংশের Public/Hidden সংরক্ষণ করা যায়নি। আগে member_dividend_visibility টেবিল ও RLS সেটিংস তৈরি করুন।',false);return false;}
   dividendVisibility[String(memberId)]=!!isPublic;
-  renderAdminData();
+  renderAdminData('dividendVisibility');
   showMessage(isPublic?'লভ্যাংশ Public করা হয়েছে ✓':'লভ্যাংশ Hidden করা হয়েছে ✓',true);
   return true;
 }
@@ -148,7 +148,7 @@ async function setAllDividendVisibility(isPublic){if(!mainAdminReady){showMessag
   const {error}=await sb.from('member_dividend_visibility').upsert(rows,{onConflict:'member_id'});
   if(error){showMessage('সব সদস্যের লভ্যাংশ Public/Hidden করা যায়নি। আগে member_dividend_visibility টেবিল ও RLS সেটিংস তৈরি করুন।',false);return;}
   ids.forEach(id=>{dividendVisibility[String(id)]=!!isPublic;});
-  renderAdminData();
+  renderAdminData('dividendVisibility');
   showMessage(isPublic?'সকল সদস্যের লভ্যাংশ Public করা হয়েছে ✓':'সকল সদস্যের লভ্যাংশ Hide করা হয়েছে ✓',true);
 }
 async function toggleDividendVisibility(memberId){
@@ -189,7 +189,12 @@ async function load(){
   await loadDividendVisibility();
   fillYearSelectors();fillMemberSelectors();
   renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();renderAllMembersPreview();
-  renderPersonalTotal();
+  const activeManagement=document.querySelector('.admin-data.active');
+  if(activeManagement&&activeManagement.id.startsWith('manage')){
+    const activeName=activeManagement.id.slice('manage'.length);
+    const sectionName=activeName.charAt(0).toLowerCase()+activeName.slice(1);
+    if(sectionName!=='websiteSettings')renderAdminData(sectionName);
+  }
 }
 
 function renderPersonalTotal(){
@@ -352,36 +357,58 @@ function editProfit(id){const x=profits.find(x=>String(x.id)===String(id));if(!x
 function editExpense(id){const x=expenses.find(x=>String(x.id)===String(id));if(!x)return;const f=q('expenseForm');f.id.value=x.id;f.year.value=x.year;f.description.value=x.description;f.amount.value=x.amount;openForm('expense');f.scrollIntoView({behavior:'smooth',block:'start'})}
 function editAsset(id){const x=assets.find(x=>String(x.id)===String(id));if(!x)return;const f=q('assetForm');f.id.value=x.id;f.year.value=x.year;f.date.value=x.date;f.category.value=x.category;f.description.value=x.description;f.amount.value=x.amount;openForm('asset');f.scrollIntoView({behavior:'smooth',block:'start'})}
 function editNotice(id){const x=notices.find(x=>String(x.id)===String(id));if(!x)return;const f=q('noticeForm');f.id.value=x.id;f.title.value=x.title;f.description.value=x.description;openForm('notice');f.scrollIntoView({behavior:'smooth',block:'start'})}
-function renderAdminData(){
+function renderAdminData(section){
+  // শুধু নির্বাচিত ব্যবস্থাপনা অংশ তৈরি করা হয়। সব টেবিল একসঙ্গে তৈরি করলে
+  // Android Chrome-এ বড় payment/member তালিকার কারণে UI আটকে যেতে পারে।
+  if(!section)return;
   const orderedMembers=members.slice().sort(memberSort);
-  q('adminMembers').innerHTML=`<table><thead><tr><th>ক্রম</th><th class="name">নাম</th><th>মোবাইল</th><th>অ্যাকশন</th></tr></thead><tbody>`+orderedMembers.map((m,i)=>`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${esc(m.mobile||'-')}</td><td class="row-actions"><button class="small-btn edit" onclick="editMember('${esc(m.id)}')">Edit</button><button class="small-btn del" onclick="del('members','${esc(m.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
-  const selectedYear=q('paymentManageYear').value||'all';
-  const selectedMonth=q('paymentManageMonth')?.value||'all';
-  const selectedMember=q('paymentManageMember')?.value||'';
-  const paymentRows=payments.filter(p=>{
-    // ০ টাকার placeholder record database-এ থাকবে, কিন্তু Excel-এর প্রকৃত জমার
-    // তালিকার সঙ্গে মিল রেখে Admin management-এ শুধু বাস্তব জমা দেখানো হবে।
-    if(Number(p.paid_amount||0)<=0)return false;
-    if(selectedYear!=='all' && String(p.year)!==String(selectedYear))return false;
-    if(selectedMonth!=='all' && Number(p.month)!==Number(selectedMonth))return false;
-    if(selectedMember && String(p.member_id)!==String(selectedMember))return false;
-    return true;
-  }).slice().sort((a,b)=>{
-    const ma=members.find(m=>String(m.id)===String(a.member_id))||{};
-    const mb=members.find(m=>String(m.id)===String(b.member_id))||{};
-    return memberSort(ma,mb)||Number(a.year)-Number(b.year)||Number(a.month)-Number(b.month);
-  });
-  q('adminPayments').innerHTML=`<table><thead><tr><th>ক্রম</th><th class="name">সদস্য</th><th>সাল</th><th>মাস</th><th>জমা</th><th>অ্যাকশন</th></tr></thead><tbody>`+paymentRows.map((p,i)=>{const m=members.find(x=>String(x.id)===String(p.member_id))||{};return `<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${esc(p.year)}</td><td>${months[Number(p.month)-1]||''}</td><td>${money(p.paid_amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editPayment('${esc(p.id)}')">Edit</button><button class="small-btn del" onclick="del('payments','${esc(p.id)}')">Delete</button></td></tr>`}).join('')+`</tbody></table>`;
-  q('adminProfits').innerHTML=`<div class="detail-block admin-profit-ledger"><div class="detail-heading"><span>📈</span><h3>লভ্যাংশের মূল হিসাব</h3></div><div class="table-wrap"><table class="detail-table"><thead><tr><th>সাল</th><th class="name">বিবরণ</th><th>লভ্যাংশ</th><th>অ্যাকশন</th></tr></thead><tbody>`+
-  profits.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description||'')}</td><td>${money(x.total_profit)}</td><td class="row-actions"><button class="small-btn edit" onclick="editProfit('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('profits','${esc(x.id)}')">Delete</button></td></tr>`).join('')+
-  `</tbody></table></div></div>`;
-  q('adminDividendVisibility').innerHTML=`<div class="dividend-global-actions"><button type="button" class="small-btn dividend-public-all" onclick="setAllDividendVisibility(true)">🟢 সকল সদস্যের লভ্যাংশ Public করুন</button><button type="button" class="small-btn dividend-hide-all" onclick="setAllDividendVisibility(false)">🔴 সকল সদস্যের লভ্যাংশ Hide করুন</button></div><table><thead><tr><th>ক্রম</th><th class="name">সদস্য</th><th>মোট জমা</th><th>প্রাপ্য লভ্যাংশ</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody>`+
-  orderedMembers.map((m,i)=>`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${money(memberPaid(m,'all'))}</td><td>${money(memberDividend(m))}</td><td>${isDividendPublic(m.id)?'<span class="dividend-status public">🟢 Public</span>':'<span class="dividend-status hidden">🔴 Hidden</span>'}</td><td class="row-actions"><button class="small-btn ${isDividendPublic(m.id)?'del':'edit'}" onclick="toggleDividendVisibility('${esc(m.id)}')">${isDividendPublic(m.id)?'Hide':'Public'}</button></td></tr>`).join('')+
-  `</tbody></table>`;
-  q('adminExpenses').innerHTML=`<table><thead><tr><th>বছর</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+expenses.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editExpense('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('expenses','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
-  q('adminAssets').innerHTML=`<table><thead><tr><th>বছর</th><th>খাত</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+assets.map(x=>`<tr><td>${esc(x.year)}</td><td>${esc(x.category)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editAsset('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('assets','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
-  q('adminNotices').innerHTML=`<table><thead><tr><th>শিরোনাম</th><th class="name">বিবরণ</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead><tbody>`+notices.map(x=>`<tr><td>${esc(x.title)}</td><td class="name">${esc(x.description)}</td><td>${esc(x.publish_date||'')}</td><td class="row-actions"><button class="small-btn edit" onclick="editNotice('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('notices','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
+  const memberById=new Map(members.map(m=>[String(m.id),m]));
+  if(section==='members'){
+    q('adminMembers').innerHTML=`<table><thead><tr><th>ক্রম</th><th class="name">নাম</th><th>মোবাইল</th><th>অ্যাকশন</th></tr></thead><tbody>`+orderedMembers.map((m,i)=>`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${esc(m.mobile||'-')}</td><td class="row-actions"><button class="small-btn edit" onclick="editMember('${esc(m.id)}')">Edit</button><button class="small-btn del" onclick="del('members','${esc(m.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
+    return;
+  }
+  if(section==='payments'){
+    const selectedYear=q('paymentManageYear').value||'all';
+    const selectedMonth=q('paymentManageMonth')?.value||'all';
+    const selectedMember=q('paymentManageMember')?.value||'';
+    const memberRank=new Map(orderedMembers.map((m,i)=>[String(m.id),i]));
+    const paymentRows=payments.filter(p=>Number(p.paid_amount||0)>0 &&
+      (selectedYear==='all'||String(p.year)===String(selectedYear)) &&
+      (selectedMonth==='all'||Number(p.month)===Number(selectedMonth)) &&
+      (!selectedMember||String(p.member_id)===String(selectedMember))
+    ).slice().sort((a,b)=>(memberRank.get(String(a.member_id))??999999)-(memberRank.get(String(b.member_id))??999999)||Number(a.year)-Number(b.year)||Number(a.month)-Number(b.month));
+    q('adminPayments').innerHTML=`<table><thead><tr><th>ক্রম</th><th class="name">সদস্য</th><th>সাল</th><th>মাস</th><th>জমা</th><th>অ্যাকশন</th></tr></thead><tbody>`+paymentRows.map((p,i)=>{const m=memberById.get(String(p.member_id))||{};return `<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${esc(p.year)}</td><td>${months[Number(p.month)-1]||''}</td><td>${money(p.paid_amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editPayment('${esc(p.id)}')">Edit</button><button class="small-btn del" onclick="del('payments','${esc(p.id)}')">Delete</button></td></tr>`}).join('')+`</tbody></table>`;
+    return;
+  }
+  if(section==='profits'){
+    q('adminProfits').innerHTML=`<div class="detail-block admin-profit-ledger"><div class="detail-heading"><span>📈</span><h3>লভ্যাংশের মূল হিসাব</h3></div><div class="table-wrap"><table class="detail-table"><thead><tr><th>সাল</th><th class="name">বিবরণ</th><th>লভ্যাংশ</th><th>অ্যাকশন</th></tr></thead><tbody>`+
+      profits.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description||'')}</td><td>${money(x.total_profit)}</td><td class="row-actions"><button class="small-btn edit" onclick="editProfit('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('profits','${esc(x.id)}')">Delete</button></td></tr>`).join('')+
+      `</tbody></table></div></div>`;
+    return;
+  }
+  if(section==='dividendVisibility'){
+    // একবারের pass-এ সদস্যভিত্তিক জমা যোগ; প্রতি সদস্যের জন্য payments পুনরায় scan নয়।
+    const paidByMember=new Map();
+    for(const payment of payments){const id=String(payment.member_id);paidByMember.set(id,(paidByMember.get(id)||0)+Number(payment.paid_amount||0));}
+    const total=totalPaid('all'),remaining=remainingDividend();
+    q('adminDividendVisibility').innerHTML=`<div class="dividend-global-actions"><button type="button" class="small-btn dividend-public-all" onclick="setAllDividendVisibility(true)">🟢 সকল সদস্যের লভ্যাংশ Public করুন</button><button type="button" class="small-btn dividend-hide-all" onclick="setAllDividendVisibility(false)">🔴 সকল সদস্যের লভ্যাংশ Hide করুন</button></div><table><thead><tr><th>ক্রম</th><th class="name">সদস্য</th><th>মোট জমা</th><th>প্রাপ্য লভ্যাংশ</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody>`+
+      orderedMembers.map((m,i)=>{const paid=paidByMember.get(String(m.id))||0;const dividend=total>0&&remaining>0?remaining*(paid/total):0;const isPublic=isDividendPublic(m.id);return `<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${money(paid)}</td><td>${money(dividend)}</td><td>${isPublic?'<span class="dividend-status public">🟢 Public</span>':'<span class="dividend-status hidden">🔴 Hidden</span>'}</td><td class="row-actions"><button class="small-btn ${isPublic?'del':'edit'}" onclick="toggleDividendVisibility('${esc(m.id)}')">${isPublic?'Hide':'Public'}</button></td></tr>`}).join('')+
+      `</tbody></table>`;
+    return;
+  }
+  if(section==='expenses'){
+    q('adminExpenses').innerHTML=`<table><thead><tr><th>বছর</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+expenses.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editExpense('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('expenses','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
+    return;
+  }
+  if(section==='assets'){
+    q('adminAssets').innerHTML=`<table><thead><tr><th>বছর</th><th>খাত</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+assets.map(x=>`<tr><td>${esc(x.year)}</td><td>${esc(x.category)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editAsset('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('assets','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
+    return;
+  }
+  if(section==='notices'){
+    q('adminNotices').innerHTML=`<table><thead><tr><th>শিরোনাম</th><th class="name">বিবরণ</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead><tbody>`+notices.map(x=>`<tr><td>${esc(x.title)}</td><td class="name">${esc(x.description)}</td><td>${esc(x.publish_date||'')}</td><td class="row-actions"><button class="small-btn edit" onclick="editNotice('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('notices','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
+  }
 }
+
 function setPublicLanding(isAuthenticated){
   const gate=q('authGate'),main=q('mainContent'),menuBtn=q('menuBtn');
   if(gate)gate.hidden=!!isAuthenticated;
@@ -459,7 +486,6 @@ async function checkAdmin(){
     q('adminUser').textContent=adminUser.email||'Admin';
     showAuthenticatedMain();
     await loadDividendVisibility();
-    renderAdminData();
     initWebsiteSettings();
     return true;
   }catch(err){
@@ -892,7 +918,7 @@ function openManagement(name){
   q('managementArea').style.display='block';
   const target=q('manage'+name.charAt(0).toUpperCase()+name.slice(1));
   if(target)target.classList.add('active');
-  if(name==='payments'||name==='profits'||name==='dividendVisibility')renderAdminData();
+  if(name!=='websiteSettings')renderAdminData(name);
 }
 function setMenu(open){const menu=q('mobileMenu'),overlay=q('menuOverlay'),btn=q('menuBtn');menu.classList.toggle('open',open);overlay.classList.toggle('show',open);btn.setAttribute('aria-expanded',String(open));document.body.classList.toggle('menu-open',open)}
 function openMainMenu(){setMenu(true)}
@@ -1055,7 +1081,7 @@ function downloadAssetsCSV(){csvDownload('fund-assets.csv',[['বছর','খা
 document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
-  q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());
+  q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>{if(q('managePayments').classList.contains('active'))renderAdminData('payments')});q('paymentManageMonth').addEventListener('change',()=>{if(q('managePayments').classList.contains('active'))renderAdminData('payments')});q('paymentManageMember').addEventListener('change',()=>{if(q('managePayments').classList.contains('active'))renderAdminData('payments')});
   if(q('adminEntryBtn'))q('adminEntryBtn').addEventListener('click',async()=>{const actions=q('publicEntryActions');if(actions)actions.hidden=true;q('adminEntryBtn').hidden=true;const ok=await checkAdmin();if(!ok){q('gateLoginBox').hidden=false;q('gateAdminEmail').focus()}});q('gateLoginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
