@@ -10,8 +10,6 @@
 <link rel="manifest" href="manifest.json?v=3">
 <title>আল ইখওয়ান ইসলামী সংস্থা বাংলাদেশ — হিসাব</title>
 <link rel="stylesheet" href="style.css?v=51">
-<style>html.member-session-check #authGate{display:none!important}</style>
-<script>document.documentElement.classList.add("member-session-check");</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -233,23 +231,6 @@
 </footer>
 <script src="supabase-config.js"></script>
 <script src="member-auth-config.js?v=4"></script>
-<script>
-// If a member already has a valid saved session on this device, skip the
-// public entry screen and open the member account directly.
-(function(){
-  const revealEntry = () => document.documentElement.classList.remove('member-session-check');
-  try {
-    if (!window.supabase || !window.MEMBER_SUPABASE_URL || !window.MEMBER_SUPABASE_ANON_KEY) { revealEntry(); return; }
-    const client = window.supabase.createClient(window.MEMBER_SUPABASE_URL, window.MEMBER_SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-    client.auth.getSession().then(({data}) => {
-      if (data && data.session && data.session.user) location.replace('member.html');
-      else revealEntry();
-    }).catch(revealEntry);
-  } catch (_) { revealEntry(); }
-})();
-</script>
 <script src="site-settings.js?v=6"></script>
 <script src="script.js?v=53"></script>
 </body>
