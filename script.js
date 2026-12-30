@@ -1,9 +1,12 @@
+// Keep both Admin authentication sessions in this browser's persistent storage.
+// This allows an authorized Admin to return directly to the dashboard on later visits.
+const PERSISTENT_AUTH_OPTIONS={auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}};
 const sb=(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
+  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,PERSISTENT_AUTH_OPTIONS):null;
 // Admin authentication is intentionally kept in the Member Auth project,
 // while the existing Hisab data continues to use the main project above.
 const memberSb=(window.supabase&&window.MEMBER_SUPABASE_URL&&window.MEMBER_SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY):null;
+  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY,PERSISTENT_AUTH_OPTIONS):null;
 
 const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
@@ -411,7 +414,8 @@ async function checkAdmin(){
   adminUser=session?.user||null;
   if(!adminUser){showAdminGate(false);return false}
   const {data,error}=await memberSb.from('member_admins').select('user_id').eq('user_id',adminUser.id).maybeSingle();
-  if(error||!data){await memberSb.auth.signOut();showAdminGate(true);q('gateLoginMsg').textContent=error?'Admin permission যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return false}
+  if(error){showAdminGate(true);q('gateLoginMsg').textContent='Admin permission যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';return false}
+  if(!data){await memberSb.auth.signOut();showAdminGate(true);q('gateLoginMsg').textContent='এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return false}
   q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';
   if(sb){const {data:ms}=await sb.auth.getSession();mainAdminReady=!!ms?.session;}
   showAuthenticatedMain();
