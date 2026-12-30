@@ -187,7 +187,10 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   }
   async function loadSession(forceNameSelection=false){
     const {data:{session}}=await sb.auth.getSession();
-    if(!session?.user){showOnly('auth');$('memberNameSelectPanel').hidden=true;return}
+    if(!session?.user){
+      if(isAutoSessionRoute){location.replace('index.html');return;}
+      showOnly('auth');$('memberNameSelectPanel').hidden=true;return;
+    }
     const {data,error}=await sb.from('member_profiles').select('*').eq('id',session.user.id).maybeSingle();
     if(error){await sb.auth.signOut();msg('সদস্য প্রোফাইল পাওয়া যায়নি।');showOnly('auth');return}
     if(!data){
@@ -637,10 +640,16 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
   const params=new URLSearchParams(location.search);
   const isAdminRoute=params.get('admin')==='ikhwan-admin-7f3a91c2'&&location.hash==='#admin';
   const requestedMode=params.get('mode');
-  if(!isAdminRoute&&!['login','signup'].includes(requestedMode)){location.replace('index.html');return;}
+  const isAutoSessionRoute=!isAdminRoute&&!requestedMode;
+  if(!isAdminRoute&&requestedMode&&!['login','signup'].includes(requestedMode)){location.replace('index.html');return;}
   if(isAdminRoute){
     $('authCard').hidden=true;$('pendingCard').hidden=true;$('dashboard').hidden=true;$('adminPanel').hidden=false;
 
+  }else if(isAutoSessionRoute){
+    $('adminPanel').hidden=true;
+    $('memberAuthChooser').hidden=true;
+    $('loginPanel').hidden=true;$('signupPanel').hidden=true;$('memberNameSelectPanel').hidden=true;
+    $('authHomeArrow').hidden=true;
   }else{
     $('adminPanel').hidden=true;
     $('memberAuthChooser').hidden=true;
