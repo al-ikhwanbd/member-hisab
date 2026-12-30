@@ -64,7 +64,7 @@
     if(btn)btn.hidden=!(which==='dashboard'||which==='pending');
     if(which!=='dashboard'&&which!=='pending')setMemberMenu(false);
   }
-  function showOnly(which){$('authCard').hidden=which!=='auth';$('pendingCard').hidden=which!=='pending';$('dashboard').hidden=which!=='dashboard';if($('adminPanel'))$('adminPanel').hidden=true;syncMemberMenu(which);}
+  function showOnly(which){document.documentElement.classList.remove('member-auto-entry');$('authCard').hidden=which!=='auth';$('pendingCard').hidden=which!=='pending';$('dashboard').hidden=which!=='dashboard';if($('adminPanel'))$('adminPanel').hidden=true;syncMemberMenu(which);}
   function calcPaid(member,year='all'){
     const target=year==='all'||!year?null:String(year);
     return mainData.payments.filter(p=>String(p.member_id)===String(member.id)&&(target===null||String(p.year)===target)).reduce((s,p)=>s+Number(p.paid_amount||0),0);
@@ -649,7 +649,13 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     $('authCard').hidden=true;$('pendingCard').hidden=true;$('dashboard').hidden=true;$('adminPanel').hidden=false;
 
   }else if(isAutoSessionRoute){
+    // Keep the intermediate login card completely hidden while the saved
+    // session and this device's confirmed member selection are being restored.
+    // A returning member should see the dashboard directly, not auth screens.
     $('adminPanel').hidden=true;
+    $('authCard').hidden=true;
+    $('pendingCard').hidden=true;
+    $('dashboard').hidden=true;
     $('memberAuthChooser').hidden=true;
     $('loginPanel').hidden=true;$('signupPanel').hidden=true;$('memberNameSelectPanel').hidden=true;
     $('authHomeArrow').hidden=true;
