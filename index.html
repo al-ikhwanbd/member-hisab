@@ -231,6 +231,21 @@
 </footer>
 <script src="supabase-config.js"></script>
 <script src="member-auth-config.js?v=4"></script>
+<script>
+// If a member already has a valid saved session on this device, skip the
+// public entry screen and open the member account directly.
+(function(){
+  try {
+    if (!window.supabase || !window.MEMBER_SUPABASE_URL || !window.MEMBER_SUPABASE_ANON_KEY) return;
+    const client = window.supabase.createClient(window.MEMBER_SUPABASE_URL, window.MEMBER_SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    client.auth.getSession().then(({data}) => {
+      if (data && data.session && data.session.user) location.replace('member.html');
+    }).catch(() => {});
+  } catch (_) {}
+})();
+</script>
 <script src="site-settings.js?v=6"></script>
 <script src="script.js?v=52"></script>
 </body>

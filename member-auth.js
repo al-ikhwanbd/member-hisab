@@ -209,8 +209,13 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
       const {data:link,error:le}=await sb.from('member_account_links').select('main_member_id').eq('member_user_id',session.user.id).maybeSingle();
       if(le)throw le;
       if(!link?.main_member_id)throw new Error('আপনার অ্যাকাউন্টের সঙ্গে কোনো সদস্যের হিসাব এখনো যুক্ত করা হয়নি। অ্যাডমিনকে সদস্য যুক্ত করতে বলুন।');
-      // The approved account link is the member identity. Reuse it on every
-      // visit so the member never has to select their name again.
+      // On each device, ask the member to confirm their linked name once.
+      // After confirmation, reuse the saved device-local choice on later visits.
+      const confirmationKey = 'alikhwan_member_name_confirmed_' + session.user.id;
+      if (localStorage.getItem(confirmationKey) !== String(link.main_member_id)) {
+        await openMemberNameSelection(link.main_member_id);
+        return;
+      }
       await finishMemberDashboard(link.main_member_id);
     }catch(err){msg(err.message||'হিসাব লোড করা যায়নি।');showOnly('auth');}
   }
@@ -486,7 +491,7 @@ function findMemberById(id){return mainData.members.find(m=>String(m.id)===Strin
     const hash=location.hash.replace('#','');
     showMemberView(['myAccount','personal','members','due','profitExpenseDetails','fund','notices'].includes(hash)?hash:'myAccount');
   }
-  async function logout(){const {data:{session}}=sb?await sb.auth.getSession():{data:{session:null}};if(session?.user)localStorage.removeItem('alikhwan_member_name_confirmed_'+session.user.id);if(sb)await sb.auth.signOut();currentProfile=null;currentMainMember=null;showOnly('auth');showChooser();}
+  async function logout(){const {data:{session}}=sb?await sb.auth.getSession():{data:{session:null}};if(session?.user){try{localStorage.removeItem('alikhwan_member_name_confirmed_'+session.user.id);}catch(_){}}if(sb)await sb.auth.signOut();currentProfile=null;currentMainMember=null;showOnly('auth');showChooser();}
   async function isCurrentUserAdmin(){
     if(!sb)return false;
     const {data:{session}}=await sb.auth.getSession();
