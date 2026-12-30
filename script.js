@@ -1,9 +1,9 @@
 const sb=(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{storageKey:'al-ikhwan-admin-main-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 // Admin authentication is intentionally kept in the Member Auth project,
 // while the existing Hisab data continues to use the main project above.
 const memberSb=(window.supabase&&window.MEMBER_SUPABASE_URL&&window.MEMBER_SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+  ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY,{auth:{storageKey:'al-ikhwan-admin-member-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 
 const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
@@ -1086,26 +1086,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
-  // Resume an existing Member Supabase session before showing the public landing page.
-  // Members go straight to their account; admins go straight to the admin dashboard.
-  if(!IS_SECRET_ADMIN_ROUTE && memberSb){
-    memberSb.auth.getSession().then(async ({data:{session}})=>{
-      if(!session?.user){setPublicLanding(false);const actions=q('publicEntryActions');if(actions)actions.hidden=false;return;}
-      const {data:adminRow,error:adminError}=await memberSb.from('member_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
-      if(adminError){
-        setPublicLanding(false);
-        const actions=q('publicEntryActions');if(actions)actions.hidden=false;
-        q('gateLoginMsg').textContent='সংরক্ষিত Admin session যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
-        return;
-      }
-      if(adminRow){location.replace('index.html?admin=ikhwan-admin-7f3a91c2#admin');return;}
-      const {data:profile,error:profileError}=await memberSb.from('member_profiles').select('id,status').eq('id',session.user.id).maybeSingle();
-      if(!profileError&&profile){location.replace('member.html');return;}
-      // Keep the landing page available if the saved session is not a recognized account.
-      setPublicLanding(false);const actions=q('publicEntryActions');if(actions)actions.hidden=false;
-    }).catch(()=>{setPublicLanding(false);const actions=q('publicEntryActions');if(actions)actions.hidden=false;});
-    return;
-  }
+  // The public entry page never resumes or redirects an Admin/Member session.
+  // Member sessions are restored only by member.html; Admin sessions only by the secret Admin route.
   setPublicLanding(false);
   if(IS_SECRET_ADMIN_ROUTE){showAdminGate(false);checkAdmin().then(ok=>{if(ok)load();});}
   else{const actions=q('publicEntryActions');if(actions)actions.hidden=false;}
