@@ -1086,9 +1086,30 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
-  // The public entry page never resumes or redirects an Admin/Member session.
-  // Member sessions are restored only by member.html; Admin sessions only by the secret Admin route.
+  // Public entry route: resume only the Member Auth session, never the Admin session.
+  // The member panel uses this same storage key and restores the linked dashboard itself.
   setPublicLanding(false);
-  if(IS_SECRET_ADMIN_ROUTE){showAdminGate(false);checkAdmin().then(ok=>{if(ok)load();});}
-  else{const actions=q('publicEntryActions');if(actions)actions.hidden=false;}
+  if(IS_SECRET_ADMIN_ROUTE){
+    showAdminGate(false);
+    checkAdmin().then(ok=>{if(ok)load();});
+  }else{
+    const actions=q('publicEntryActions');
+    if(actions)actions.hidden=true;
+    const memberEntryClient=(window.supabase&&window.MEMBER_SUPABASE_URL&&window.MEMBER_SUPABASE_ANON_KEY)
+      ?window.supabase.createClient(window.MEMBER_SUPABASE_URL,window.MEMBER_SUPABASE_ANON_KEY,{auth:{storageKey:'al-ikhwan-member-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
+      :null;
+    if(memberEntryClient){
+      memberEntryClient.auth.getSession().then(async ({data,error})=>{
+        const session=data?.session;
+        if(error||!session?.user){if(actions)actions.hidden=false;return;}
+        const {data:profile,error:profileError}=await memberEntryClient.from('member_profiles').select('id,status').eq('id',session.user.id).maybeSingle();
+        if(!profileError&&profile){
+          location.replace('member.html');
+          return;
+        }
+        // Admin-only or unrecognized sessions must stay on the public entry page.
+        if(actions)actions.hidden=false;
+      }).catch(()=>{if(actions)actions.hidden=false;});
+    }else if(actions){actions.hidden=false;}
+  }
 });
